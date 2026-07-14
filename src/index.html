@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="ScenarioForge：受约束场景编译与确定性 2D 仿真工作台。">
+    <title>ScenarioForge · 场景编译与仿真</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <div class="brand-name">ScenarioForge</div>
+          <div class="brand-subtitle">场景编译与仿真工作台</div>
+        </div>
+      </div>
+      <div class="header-context">
+        <span class="context-label">当前场景族</span>
+        <strong>施工区车道收窄并线</strong>
+      </div>
+      <div class="header-actions">
+        <span id="compiler-mode" class="mode-badge mode-mock">
+          <span class="status-dot"></span>
+          Deterministic Mock
+        </span>
+        <button id="export-button" class="button button-secondary" type="button" disabled>
+          导出 artifact
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel left-panel" aria-label="场景意图与参数">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">01 · Intent</span>
+            <h1>测试意图</h1>
+          </div>
+          <span id="compile-state" class="small-status">待编译</span>
+        </div>
+
+        <div class="left-scroll">
+          <label class="field-label" for="intent-input">自然语言需求</label>
+          <textarea id="intent-input" rows="5" spellcheck="false">测试城市主干道施工区右车道封闭：自车以 42 km/h 行驶，前车以 24 km/h 行驶，封闭点在 85 米，提前 45 米开始并线。</textarea>
+          <div class="example-row" aria-label="意图示例">
+            <button class="example-chip" data-example="baseline" type="button">基线</button>
+            <button class="example-chip" data-example="fast" type="button">高速入口</button>
+            <button class="example-chip" data-example="tight" type="button">较近封闭点</button>
+          </div>
+          <button id="compile-button" class="button button-primary button-wide" type="button">
+            编译并预检
+            <span aria-hidden="true">→</span>
+          </button>
+          <div id="compile-error" class="error-box" role="alert" hidden></div>
+
+          <section class="section-block" aria-labelledby="parameters-title">
+            <div class="section-title-row">
+              <h2 id="parameters-title">Concrete 参数</h2>
+              <span class="source-tag">受约束</span>
+            </div>
+            <div class="parameter-grid">
+              <label class="parameter-field">
+                <span>自车初速度</span>
+                <span class="input-with-unit">
+                  <input id="ego-speed" type="number" min="30" max="50" step="1">
+                  <b>km/h</b>
+                </span>
+              </label>
+              <label class="parameter-field">
+                <span>前车速度</span>
+                <span class="input-with-unit">
+                  <input id="lead-speed" type="number" min="10" max="35" step="1">
+                  <b>km/h</b>
+                </span>
+              </label>
+              <label class="parameter-field">
+                <span>封闭点</span>
+                <span class="input-with-unit">
+                  <input id="closure-start" type="number" min="70" max="110" step="1">
+                  <b>m</b>
+                </span>
+              </label>
+              <label class="parameter-field">
+                <span>触发距离</span>
+                <span class="input-with-unit">
+                  <input id="trigger-distance" type="number" min="35" max="55" step="1">
+                  <b>m</b>
+                </span>
+              </label>
+            </div>
+            <div class="policy-row">
+              <span>安全策略</span>
+              <strong>min TTC ≥ <span id="policy-ttc">1.5</span>s</strong>
+              <span class="lock-icon" aria-label="来自批准策略">锁定</span>
+            </div>
+          </section>
+
+          <section class="section-block" aria-labelledby="tool-plan-title">
+            <div class="section-title-row">
+              <h2 id="tool-plan-title">执行计划</h2>
+              <span id="plan-count" class="source-tag">0 / 7</span>
+            </div>
+            <ol id="tool-plan" class="tool-plan"></ol>
+          </section>
+        </div>
+      </aside>
+
+      <section class="center-column" aria-label="确定性仿真执行器">
+        <div class="simulation-header">
+          <div>
+            <span class="eyebrow">02 · Execute</span>
+            <div class="sim-title-row">
+              <h2>Deterministic 2D Sandbox</h2>
+              <span id="run-status" class="run-badge status-ready">READY</span>
+            </div>
+          </div>
+          <div class="simulation-controls">
+            <button id="run-button" class="icon-button run-control" type="button" aria-label="开始仿真" disabled>
+              <span class="play-icon" aria-hidden="true"></span>
+              <b>开始</b>
+            </button>
+            <button id="pause-button" class="icon-button" type="button" aria-label="暂停仿真" disabled>
+              <span class="pause-icon" aria-hidden="true"></span>
+              <b>暂停</b>
+            </button>
+            <button id="reset-button" class="icon-button" type="button" aria-label="重置仿真" disabled>
+              <span class="reset-icon" aria-hidden="true">↺</span>
+              <b>重置</b>
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-card">
+          <canvas id="simulation-canvas" aria-label="双车道施工区并线仿真画布"></canvas>
+          <div class="canvas-legend" aria-hidden="true">
+            <span><i class="legend-ego"></i> EGO</span>
+            <span><i class="legend-actor"></i> LEAD</span>
+            <span><i class="legend-zone"></i> CLOSURE</span>
+          </div>
+          <div class="sim-clock">
+            <strong id="sim-time">0.00s</strong>
+            <span>固定步长 0.05s · 3×</span>
+          </div>
+        </div>
+
+        <div class="timeline-row">
+          <span>0s</span>
+          <div class="timeline-track"><div id="timeline-progress" class="timeline-progress"></div></div>
+          <span id="duration-label">14s</span>
+        </div>
+
+        <section class="metric-strip" aria-label="运行指标">
+          <article class="metric-card">
+            <span>碰撞</span>
+            <strong id="metric-collision">0</strong>
+            <small>次</small>
+          </article>
+          <article class="metric-card">
+            <span>最小 TTC</span>
+            <strong id="metric-ttc">—</strong>
+            <small>秒</small>
+          </article>
+          <article class="metric-card">
+            <span>横向加速度</span>
+            <strong id="metric-lateral">0.00</strong>
+            <small>m/s²</small>
+          </article>
+          <article class="metric-card">
+            <span>并线完成</span>
+            <strong id="metric-merge">等待</strong>
+            <small id="metric-merge-detail">—</small>
+          </article>
+          <article class="metric-card metric-accent">
+            <span>判定覆盖</span>
+            <strong id="metric-coverage">0 / 4</strong>
+            <small id="metric-variants">实例 0 / 6</small>
+          </article>
+        </section>
+
+        <section class="event-card" aria-labelledby="event-title">
+          <div class="event-heading">
+            <h3 id="event-title">事件流</h3>
+            <span id="trace-digest">trace —</span>
+          </div>
+          <div id="event-list" class="event-list">
+            <div class="empty-event">等待执行</div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="panel right-panel" aria-label="结构与验证结果">
+        <div class="panel-heading right-heading">
+          <div>
+            <span class="eyebrow">03 · Inspect</span>
+            <h2>场景契约</h2>
+          </div>
+          <span id="scenario-id" class="scenario-id">—</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="场景详情">
+          <button class="tab-button active" data-tab="structure" role="tab" type="button">结构</button>
+          <button class="tab-button" data-tab="dsl" role="tab" type="button">DSL</button>
+          <button class="tab-button" data-tab="validation" role="tab" type="button">预检</button>
+          <button class="tab-button" data-tab="artifact" role="tab" type="button">Artifact</button>
+        </div>
+        <div class="right-scroll">
+          <section id="tab-structure" class="tab-panel active" role="tabpanel"></section>
+          <section id="tab-dsl" class="tab-panel" role="tabpanel">
+            <div class="code-heading">
+              <span>ScenarioSpec DSL 1.0</span>
+              <span class="source-tag">本地生成</span>
+            </div>
+            <pre id="dsl-output" class="code-block"></pre>
+          </section>
+          <section id="tab-validation" class="tab-panel" role="tabpanel">
+            <div id="validation-summary" class="gate-summary"></div>
+            <div id="validation-gates" class="gate-list"></div>
+          </section>
+          <section id="tab-artifact" class="tab-panel" role="tabpanel">
+            <div id="artifact-content" class="artifact-content"></div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
