@@ -1,14 +1,15 @@
 {
   "name": "scenarioforge",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A constrained scenario compiler and deterministic 2D driving simulation workbench.",
+  "description": "A governed simulation-supply task, precheck, runner and asset orchestration workbench.",
   "scripts": {
     "dev": "node scripts/dev-server.mjs --source",
     "preview": "node scripts/dev-server.mjs --dist",
     "test": "node --test",
     "test:llm": "node scripts/live-llm-smoke.mjs",
+    "runner:probe": "node scripts/metadrive-runner.mjs",
     "build": "node scripts/build.mjs",
     "check": "npm test && npm run build"
   },

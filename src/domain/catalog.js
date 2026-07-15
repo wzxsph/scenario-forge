@@ -1,4 +1,4 @@
-export const PRODUCT_VERSION = "1.0.0";
+export const PRODUCT_VERSION = "2.0.0";
 export const SCHEMA_VERSION = "scenario-spec/1.0";
 export const VALIDATOR_VERSION = "scenario-validator/1.0.0";
 export const ENGINE_VERSION = "scenarioforge-2d/1.0.0";
@@ -43,12 +43,12 @@ export const PARAMETER_BOUNDS = Object.freeze({
 });
 
 export const COVERAGE_VARIANTS = Object.freeze([
-  Object.freeze({ id: "baseline", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 85 }),
-  Object.freeze({ id: "ego-speed-low", egoSpeedKph: 30, leadSpeedKph: 24, closureStartM: 85 }),
-  Object.freeze({ id: "ego-speed-high", egoSpeedKph: 50, leadSpeedKph: 24, closureStartM: 85 }),
-  Object.freeze({ id: "lead-speed-low", egoSpeedKph: 42, leadSpeedKph: 10, closureStartM: 85 }),
-  Object.freeze({ id: "closure-near", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 70 }),
-  Object.freeze({ id: "closure-far", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 110 }),
+  Object.freeze({ id: "baseline", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 85, triggerDistanceM: 45, coneSpacingM: 4, targetGapM: 27 }),
+  Object.freeze({ id: "closure-near", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 70, triggerDistanceM: 45, coneSpacingM: 4, targetGapM: 27 }),
+  Object.freeze({ id: "closure-far", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 110, triggerDistanceM: 45, coneSpacingM: 4, targetGapM: 27 }),
+  Object.freeze({ id: "cone-spacing-tight", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 85, triggerDistanceM: 45, coneSpacingM: 3, targetGapM: 27 }),
+  Object.freeze({ id: "target-gap-near", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 85, triggerDistanceM: 45, coneSpacingM: 4, targetGapM: 20 }),
+  Object.freeze({ id: "target-gap-far", egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 85, triggerDistanceM: 45, coneSpacingM: 4, targetGapM: 35 }),
 ]);
 
 export function laneCenter(map, laneIndex) {

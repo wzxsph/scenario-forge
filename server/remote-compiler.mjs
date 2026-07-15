@@ -5,6 +5,8 @@ import {
 } from "../src/domain/compiler.js";
 import { PARAMETER_BOUNDS, TEMPLATE_ID } from "../src/domain/catalog.js";
 
+export const REQUIRED_REMOTE_MODEL = "MiniMax-M3";
+
 function endpointFromBase(baseUrl) {
   const trimmed = String(baseUrl ?? "").trim().replace(/\/+$/, "");
   if (!trimmed) return "";
@@ -16,12 +18,15 @@ function endpointFromBase(baseUrl) {
 export function getRemoteCompilerConfig(env = process.env) {
   const apiKey = env.SCENARIOFORGE_LLM_API_KEY || env.OPENAI_API_KEY || env.LLM_API_KEY || "";
   const baseUrl = env.SCENARIOFORGE_LLM_API_URL || env.OPENAI_BASE_URL || env.LLM_API_URL || "";
-  const model = env.SCENARIOFORGE_LLM_MODEL || env.OPENAI_MODEL || env.LLM_MODEL || "";
+  const configuredModel = env.SCENARIOFORGE_LLM_MODEL || env.OPENAI_MODEL || env.LLM_MODEL || REQUIRED_REMOTE_MODEL;
+  const modelAllowed = configuredModel.toLowerCase() === REQUIRED_REMOTE_MODEL.toLowerCase();
   return {
     endpoint: endpointFromBase(baseUrl),
     apiKey,
-    model,
-    ready: Boolean(apiKey && baseUrl && model),
+    model: modelAllowed ? configuredModel : REQUIRED_REMOTE_MODEL,
+    configuredModel,
+    modelAllowed,
+    ready: Boolean(apiKey && baseUrl && modelAllowed),
   };
 }
 
@@ -58,6 +63,13 @@ function systemPrompt() {
 
 export async function compileWithRemoteModel(intent, options = {}) {
   const config = { ...getRemoteCompilerConfig(), ...options.config };
+  if (config.modelAllowed === false || String(config.model ?? "").toLowerCase() !== REQUIRED_REMOTE_MODEL.toLowerCase()) {
+    throw new CompileError(
+      "REMOTE_MODEL_NOT_ALLOWED",
+      `远程编译专项固定使用 ${REQUIRED_REMOTE_MODEL}。`,
+      { requiredModel: REQUIRED_REMOTE_MODEL },
+    );
+  }
   if (!config.ready && !(config.endpoint && config.apiKey && config.model)) {
     throw new CompileError(
       "REMOTE_NOT_CONFIGURED",
@@ -77,6 +89,7 @@ export async function compileWithRemoteModel(intent, options = {}) {
       body: JSON.stringify({
         model: config.model,
         temperature: 0,
+        max_tokens: 300,
         messages: [
           { role: "system", content: systemPrompt() },
           { role: "user", content: String(intent ?? "") },

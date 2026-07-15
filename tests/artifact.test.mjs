@@ -22,6 +22,7 @@ test("artifact binds scenario, validator, engine, metrics and trace", () => {
   const artifact = buildScenarioArtifact(fixture());
   assert.match(artifact.artifactId, /^SFA-[A-F0-9]{8}$/);
   assert.equal(artifact.validation.valid, true);
+  assert.equal(artifact.product.version, "2.0.0");
   assert.equal(artifact.run.metrics.outcome, "PASSED");
   assert.equal(artifact.disclosure.safetyClaimAllowed, false);
   assert.equal(typeof artifact.run.traceDigest, "string");
