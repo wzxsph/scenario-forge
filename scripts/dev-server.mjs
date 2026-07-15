@@ -4,7 +4,10 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { compileIntent, CompileError } from "../src/domain/compiler.js";
+import { createDemoSupplyTask } from "../src/domain/supply.js";
 import { loadEnvironmentFile } from "../server/env.mjs";
+import { inspectAuthoritativeRunner } from "../server/metadrive-adapter.mjs";
+import { assistWithMiniMaxM3, buildMockAssistantCandidate, validateAssistantCandidate } from "../server/m3-assistant.mjs";
 import { compileWithRemoteModel, getRemoteCompilerConfig } from "../server/remote-compiler.mjs";
 
 if (process.env.SCENARIOFORGE_ENV_FILE) {
@@ -23,6 +26,8 @@ const contentTypes = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
 };
 
 function sendJson(response, status, body) {
@@ -100,6 +105,29 @@ const server = createServer(async (request, response) => {
           details: error.details || null,
         },
       });
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/runner/status" && request.method === "GET") {
+    const report = await inspectAuthoritativeRunner(createDemoSupplyTask());
+    sendJson(response, 200, report);
+    return;
+  }
+
+  if (url.pathname === "/api/assist" && request.method === "POST") {
+    try {
+      const body = await readJson(request);
+      const mode = process.env.SCENARIOFORGE_AI_MODE === "remote" ? "remote" : "mock";
+      const candidate = mode === "remote"
+        ? await assistWithMiniMaxM3(body)
+        : buildMockAssistantCandidate(body);
+      const validation = validateAssistantCandidate(candidate, body);
+      if (!validation.valid) throw new CompileError("ASSISTANT_SCHEMA_INVALID", "AI 辅助结果未通过闭集校验。", validation.errors);
+      sendJson(response, 200, { mode, model: mode === "remote" ? "MiniMax-M3" : null, candidate });
+    } catch (error) {
+      const status = error instanceof CompileError ? 422 : 500;
+      sendJson(response, status, { error: { code: error.code || "INTERNAL_ERROR", message: error.message || "Unexpected error.", details: error.details || null } });
     }
     return;
   }

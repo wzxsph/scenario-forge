@@ -15,7 +15,7 @@ test("deterministic mock returns the same ScenarioSpec for the same intent", () 
   const second = compileIntent(baseline);
   assert.equal(stableStringify(first), stableStringify(second));
   assert.equal(first.scenario.source.compiler.mode, "mock");
-  assert.equal(first.toolPlan.length, 7);
+  assert.equal(first.toolPlan.length, 10);
 });
 
 test("mock compiler extracts explicit bounded speeds and distances", () => {
@@ -52,5 +52,13 @@ test("remote selection contract rejects unknown templates and missing values", (
   assert.throws(
     () => validateSelection({ templateId: "work_zone_lane_merge_v1", parameters: { egoSpeedKph: 42 } }),
     (error) => error.code === "PARAMETER_OUT_OF_RANGE",
+  );
+  assert.throws(
+    () => validateSelection({
+      templateId: "work_zone_lane_merge_v1",
+      parameters: { egoSpeedKph: 42, leadSpeedKph: 24, closureStartM: 85, triggerDistanceM: 45 },
+      outcome: "PASSED",
+    }),
+    (error) => error.code === "REMOTE_SCHEMA_CLOSED",
   );
 });

@@ -99,6 +99,23 @@ export function validateSelection(selection) {
       received: selection?.templateId ?? null,
     });
   }
+  const allowedTopLevel = new Set(["templateId", "parameters"]);
+  const extraTopLevel = Object.keys(selection).filter((key) => !allowedTopLevel.has(key));
+  if (extraTopLevel.length > 0) {
+    throw new CompileError("REMOTE_SCHEMA_CLOSED", "模型返回了未批准的顶层字段。", {
+      extraFields: extraTopLevel,
+    });
+  }
+  if (!selection.parameters || typeof selection.parameters !== "object" || Array.isArray(selection.parameters)) {
+    throw new CompileError("REMOTE_SCHEMA_CLOSED", "parameters 必须是批准字段对象。");
+  }
+  const allowedParameters = new Set(Object.keys(PARAMETER_BOUNDS));
+  const extraParameters = Object.keys(selection.parameters).filter((key) => !allowedParameters.has(key));
+  if (extraParameters.length > 0) {
+    throw new CompileError("REMOTE_SCHEMA_CLOSED", "模型返回了未批准的参数字段。", {
+      extraFields: extraParameters,
+    });
+  }
   const parameters = {};
   for (const [name, bounds] of Object.entries(PARAMETER_BOUNDS)) {
     const value = Number(selection.parameters?.[name]);
@@ -117,13 +134,16 @@ export function validateSelection(selection) {
 
 export function buildToolPlan() {
   return [
-    { id: "taxonomy.resolve", label: "语义映射", owner: "compiler", status: "completed" },
-    { id: "template.instantiate", label: "模板实例化", owner: "compiler", status: "completed" },
+    { id: "task.preflight", label: "供给任务门禁", owner: "contract", status: "queued" },
+    { id: "template.instantiate", label: "批准模板映射", owner: "compiler", status: "completed" },
     { id: "schema.validate", label: "Schema 校验", owner: "validator", status: "queued" },
     { id: "map.preflight", label: "地图预检", owner: "validator", status: "queued" },
     { id: "physics.preflight", label: "物理预检", owner: "validator", status: "queued" },
-    { id: "sandbox.execute", label: "沙盒执行", owner: "engine", status: "queued" },
-    { id: "artifact.package", label: "资产封装", owner: "packager", status: "queued" },
+    { id: "observability.preflight", label: "可观测性门禁", owner: "validator", status: "queued" },
+    { id: "sandbox.execute", label: "2D 批量预检", owner: "precheck", status: "queued" },
+    { id: "metadrive.execute", label: "MetaDrive 权威执行", owner: "runner", status: "queued" },
+    { id: "human.accept", label: "人工接受 / 缺口确认", owner: "reviewer", status: "queued" },
+    { id: "result.package", label: "回执 / 资产封装", owner: "packager", status: "queued" },
   ];
 }
 
